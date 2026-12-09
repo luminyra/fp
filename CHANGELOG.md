@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Planned version: v0.2.0.
+
+### Added
+
+- `Option` implements `sql.Scanner` and `driver.Valuer` using the standard library. An empty option maps to SQL NULL.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
