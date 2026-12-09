@@ -47,7 +47,7 @@ fp requires Go 1.27 or later and has no dependencies.
 
 ## Getting started
 
-The program reads settings from a map, as it might from the environment. Copy it into `main.go` and run it with `go run .`:
+The order service reads its listen port and worker count from a map, as it might from the environment. Copy it into `main.go` and run it with `go run .`:
 
 ```go
 package main
@@ -108,8 +108,8 @@ workers, with a fallback: 4
 ### Turn a comma-ok lookup into an Option
 
 ```go
-value, ok := settings["timeout"]
-timeout := fp.OptionOf(value, ok).Or("30s")
+code, ok := coupons["alice"]
+coupon := fp.OptionOf(code, ok).Or("no coupon")
 ```
 
 `OptionFromPointer(p)` does the same for a pointer that may be nil, and `Option.Pointer` converts back.
@@ -117,7 +117,7 @@ timeout := fp.OptionOf(value, ok).Or("30s")
 ### Compute a default only when it is needed
 
 ```go
-name := fp.OptionOf(value, ok).OrFunc(defaultName) // defaultName runs only if the value is missing
+address := fp.OptionOf(value, ok).OrFunc(savedShippingAddress)
 ```
 
 ### Chain steps that may fail
@@ -125,9 +125,9 @@ name := fp.OptionOf(value, ok).OrFunc(defaultName) // defaultName runs only if t
 `AndThen` accepts any `func(T) (R, error)`, and `Map` any `func(T) R`:
 
 ```go
-config := fp.ResultOf(os.ReadFile(path)).
-	AndThen(parseConfig). // func([]byte) (Config, error)
-	AndThen(validate)     // func(Config) (Config, error)
+destination := fp.ResultOf(os.ReadFile(path)).
+	AndThen(decodeAddress).  // func([]byte) (Address, error)
+	AndThen(validateAddress) // func(Address) (Address, error)
 ```
 
 `Option` has the same pair: `AndThen` for steps that may produce nothing, and `Map` for steps that always do.
@@ -135,9 +135,9 @@ config := fp.ResultOf(os.ReadFile(path)).
 ### Add context to an error, or recover from it
 
 ```go
-config = config.MapErr(func(err error) error { return fmt.Errorf("load %s: %w", path, err) })
+destination = destination.MapErr(func(err error) error { return fmt.Errorf("ship order %d: %w", id, err) })
 
-fallback := config.Recover(func(error) (Config, error) { return defaultConfig, nil })
+fallback := destination.Recover(func(error) (Address, error) { return savedAddress(customerID) })
 ```
 
 `errors.Is` and `errors.As` keep working on the wrapped error.
@@ -145,8 +145,8 @@ fallback := config.Recover(func(error) (Config, error) { return defaultConfig, n
 ### Go back to plain Go
 
 ```go
-cfg, err := config.Get()    // (Config, error), like any Go function
-user, ok := maybeUser.Get() // (User, bool)
+address, err := destination.Get() // (Address, error)
+code, ok := maybeCoupon.Get()     // (string, bool)
 ```
 
 `Result.Option` drops the error and returns an `Option`. `MustGet` panics instead of returning an error, which suits tests and `main`.
@@ -154,18 +154,21 @@ user, ok := maybeUser.Get() // (User, bool)
 ### Make JSON fields optional
 
 ```go
-type Profile struct {
-	Name     string            `json:"name"`
-	Nickname fp.Option[string] `json:"nickname"` // null or missing decodes as None
+type Order struct {
+	ID     int               `json:"id"`
+	Coupon fp.Option[string] `json:"coupon"` // null or missing decodes as None
 }
 ```
 
 ### Hold one of two types
 
 ```go
-var reply fp.Either[string, int] = fp.Right[string](42)
+var productRef fp.Either[string, int] = fp.Right[string](42)
 
-text := reply.Fold(strconv.Quote, strconv.Itoa) // one function per side
+label := productRef.Fold(
+	func(sku string) string { return "SKU: " + sku },
+	func(id int) string { return fmt.Sprintf("product ID: %d", id) },
+)
 ```
 
 `MapLeft` and `MapRight` transform one side, and `Left` and `Right` return the side as an `Option`.
@@ -185,7 +188,7 @@ Measured with the benchmarks in this repository (`make bench`; Go 1.27.4, linux/
 | --- | --- | --- |
 | `fp.ResultOf(strconv.Atoi(s)).AndThen(checkPort).Map(format).Get()` | 24 ns | 2 |
 | The same steps in plain Go | 24 ns | 2 |
-| `fp.OptionOf(v, ok).AndThen(parse).Map(double).Or(1)` | 5.9 ns | 0 |
+| `OptionOf` lookup with `AndThen`, `Map` and `Or` | 5.9 ns | 0 |
 
 The types are small structs passed by value, so a chain costs what its steps cost: both versions above allocate only inside `strconv`.
 
@@ -197,7 +200,7 @@ The types are small structs passed by value, so a chain costs what its steps cos
 | `Result[T]` | `Ok`, `Err`, `Errf`, `ResultOf` | `Get`, `Err`, `Or`, `OrZero`, `MustGet`, `IsOk`, `IsErr`, `Option` | `Map`, `AndThen`, `MapErr`, `Recover` |
 | `Either[L, R]` | `Left`, `Right` | `Left`, `Right`, `IsLeft`, `IsRight` | `Fold`, `MapLeft`, `MapRight`, `Swap` |
 
-The full reference with runnable examples is on [pkg.go.dev](https://pkg.go.dev/github.com/luminyra/fp). Complete programs live in [`examples/`](examples): [`option`](examples/option/main.go), [`result`](examples/result/main.go) and [`either`](examples/either/main.go).
+The full reference with runnable examples is on [pkg.go.dev](https://pkg.go.dev/github.com/luminyra/fp). Run the [order, shipping and product examples](example_test.go) with `make examples`.
 
 ## Versioning
 
