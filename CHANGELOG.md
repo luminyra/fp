@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Released as `v0.3.0`.
+
 ### Added
 
 - `Option` implements `json/v2`'s `MarshalJSONTo` and `UnmarshalJSONFrom`, so `encoding/json/v2` encodes and decodes the value inside with its own rules and the caller's options, instead of going through `MarshalJSON` and `encoding/json`'s rules. `encoding/json` behaves as before. The methods are built only with the `jsonv2` experiment, which Go 1.27 enables by default.
