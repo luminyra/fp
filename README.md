@@ -160,6 +160,8 @@ type Order struct {
 }
 ```
 
+`Option` implements both the `encoding/json` methods and the `encoding/json/v2` ones (`MarshalJSONTo`, `UnmarshalJSONFrom`), so the value inside follows the rules and options of whichever package encodes it.
+
 ### Hold one of two types
 
 ```go

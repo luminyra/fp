@@ -101,6 +101,29 @@ func TestOptionJSON(t *testing.T) {
 	}
 }
 
+func TestOptionJSONMethods(t *testing.T) {
+	// encoding/json prefers the json/v2 methods when they exist, so call
+	// the v1 methods directly.
+	for _, tt := range []struct {
+		in   Option[int]
+		want string
+	}{{Some(1), "1"}, {None[int](), "null"}} {
+		if data, err := tt.in.MarshalJSON(); err != nil || string(data) != tt.want {
+			t.Errorf("MarshalJSON(%v) = %s, %v", tt.in, data, err)
+		}
+	}
+	var o Option[int]
+	if err := o.UnmarshalJSON([]byte("2")); err != nil || o.MustGet() != 2 {
+		t.Errorf("UnmarshalJSON(2) = %v, %v", o, err)
+	}
+	if err := o.UnmarshalJSON([]byte("null")); err != nil || o.IsSome() {
+		t.Errorf("UnmarshalJSON(null) = %v, %v", o, err)
+	}
+	if err := o.UnmarshalJSON([]byte(`"x"`)); err == nil {
+		t.Error("UnmarshalJSON accepted a string for Option[int]")
+	}
+}
+
 func BenchmarkOptionChain(b *testing.B) {
 	env := map[string]string{"WORKERS": "8"}
 	parse := func(s string) Option[int] {
