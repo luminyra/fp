@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/fp/logo.webp" alt="A sage path with ascending folds and a short terracotta failure path." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/fp/logo-v5.webp" alt="A flowering twig with buds at different stages." width="96" height="96">
 
 # fp
 
